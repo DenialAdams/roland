@@ -489,7 +489,11 @@ fn execute_program<'b>(
          Command::new(&prog_path)
       } else {
          let mut prog_command = Command::new(wasm_executor);
-         prog_command.arg(prog_path.as_os_str());
+         // The runner already parallelizes tests, so limit thread pools in each executor.
+         prog_command
+            .env("TOKIO_WORKER_THREADS", "1")
+            .env("RAYON_NUM_THREADS", "1")
+            .arg(prog_path.as_os_str());
          prog_command
       };
       // It's desirable to combine stdout and stderr, so an output test can test either or both
