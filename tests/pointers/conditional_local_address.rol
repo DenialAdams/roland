@@ -1,0 +1,19 @@
+proc read_selected(first: bool) -> u64 {
+   let left: u64 = 1;
+   let right: u64 = 2;
+   let selected = ifx first then &left else &right;
+
+   // Both stores must survive even though the only read is through selected.
+   left = 3;
+   right = 4;
+   return selected~;
+}
+
+proc main() {
+   println(uint_to_string(read_selected(true)));
+   println(uint_to_string(read_selected(false)));
+}
+__END__
+run:
+3
+4

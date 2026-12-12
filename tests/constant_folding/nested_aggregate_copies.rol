@@ -1,0 +1,19 @@
+struct Pair {
+   values: [i8; 2],
+}
+
+const INITIAL: Pair = Pair { values: [-128, 2 + 3] };
+
+proc main() {
+   let first = INITIAL;
+   let second = INITIAL;
+   first.values[0] = 7;
+   println(int_to_string(first.values[0] as i64));
+   println(int_to_string(second.values[0] as i64));
+   println(int_to_string(second.values[1] as i64));
+}
+__END__
+run:
+7
+-128
+5
