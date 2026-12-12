@@ -1,16 +1,23 @@
 release_flag := if env_var_or_default("DEBUG", "0") == "1" { "" } else { "--release" }
 release_text := if env_var_or_default("DEBUG", "0") == "1" { "debug" } else { "release" }
 wasm_executor := env_var_or_default("ROLAND_WASM_EXECUTOR", "wasmtime")
+test_runner := "target/release/roland-test-runner --cli target/" + release_text + "/rolandc-cli"
 
-test path="tests/":
-   cargo build {{release_flag}} --bin rolandc-cli
-   cargo run --release --bin roland-test-runner -- --cli {{justfile_directory()}}/target/{{release_text}}/rolandc-cli {{path}}
-test_amd64 path="tests/":
-   cargo build {{release_flag}} --bin rolandc-cli
-   cargo run --release --bin roland-test-runner -- --cli {{justfile_directory()}}/target/{{release_text}}/rolandc-cli {{path}} --amd64
-test-overwrite:
-   cargo build {{release_flag}} --bin rolandc-cli
-   cargo run --release --bin roland-test-runner -- --cli {{justfile_directory()}}/target/{{release_text}}/rolandc-cli tests/ --overwrite-error-files
+# Keep the runner optimized even when testing a debug compiler.
+test_build := if release_text == "debug" {
+   "cargo build --bin rolandc-cli && cargo build --release --bin roland-test-runner"
+} else {
+   "cargo build --release --bin rolandc-cli --bin roland-test-runner"
+}
+
+test path="tests/": _build-tests
+   {{test_runner}} {{path}}
+test_amd64 path="tests/": _build-tests
+   {{test_runner}} {{path}} --amd64
+test-overwrite: _build-tests
+   {{test_runner}} tests/ --overwrite-error-files
+_build-tests:
+   {{test_build}}
 samples:
    cargo run {{release_flag}} --bin rolandc-cli -- --wasm4 samples/wasm4/spunky/cart.rol
    cargo run {{release_flag}} --bin rolandc-cli -- --wasm4 samples/wasm4/endless-runner/cart.rol
@@ -50,14 +57,10 @@ prepare-release kind="patch":
    cd roland-vscode && npm version {{kind}}
    cd roland_site && npm version {{kind}}
    cd rolandc_web/pkg && npm version {{kind}}
-test-all:
-   cargo build {{release_flag}} --bin rolandc-cli
-   cargo run --release --bin roland-test-runner -- --cli {{justfile_directory()}}/target/{{release_text}}/rolandc-cli tests/ --amd64
-   cargo run --release --bin roland-test-runner -- --cli {{justfile_directory()}}/target/{{release_text}}/rolandc-cli tests/
-test-all-preserve-artifacts:
-   cargo build {{release_flag}} --bin rolandc-cli
-   cargo run --release --bin roland-test-runner -- --cli {{justfile_directory()}}/target/{{release_text}}/rolandc-cli tests/ --amd64 --preserve-artifacts
-   cargo run --release --bin roland-test-runner -- --cli {{justfile_directory()}}/target/{{release_text}}/rolandc-cli tests/ --preserve-artifacts
+test-all: test_amd64 test
+test-all-preserve-artifacts: _build-tests
+   {{test_runner}} tests/ --amd64 --preserve-artifacts
+   {{test_runner}} tests/ --preserve-artifacts
 baseline: test-all-preserve-artifacts
    rm -rf tests_baseline/
    cp -r tests/ tests_baseline/
