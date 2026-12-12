@@ -1293,6 +1293,7 @@ dependencies = [
  "mimalloc",
  "nix 0.32.0",
  "pico-args",
+ "rayon",
  "rolandc",
  "rolandc-linker",
  "tempfile",

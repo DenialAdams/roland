@@ -157,6 +157,14 @@ fn main() {
    let err_stream = std::io::stderr();
    let mut err_stream_l = err_stream.lock();
 
+   // In single-threaded builds, avoid handing work back and forth to a separate worker.
+   if std::env::var("RAYON_NUM_THREADS").as_deref() == Ok("1") {
+      rayon::ThreadPoolBuilder::new()
+         .use_current_thread()
+         .build_global()
+         .unwrap();
+   }
+
    let mut ctx = CompilationContext::new();
    let config = rolandc::CompilationConfig {
       target: opts.target.unwrap_or(Target::Wasi),
